@@ -76,7 +76,7 @@ internal fun Settings(model: CleanerModel, sheet: (String) -> Unit) {
                 }
                 Rule()
                 SettingLink("Privacy information", null, Glyph.NEXT) { sheet("privacy") }
-                SettingLink("Open-source licenses", null, Glyph.NEXT) { sheet("licenses") }
+                SettingLink("Licenses", null, Glyph.NEXT) { sheet("licenses") }
             }
         }
     }
@@ -248,10 +248,11 @@ internal fun Confirmation(
 @Composable
 internal fun AboutOverlay(licenses: Boolean, close: () -> Unit) {
     val context = LocalContext.current
-    Sheet("ABOUT", if (licenses) "Open-source licenses" else "Privacy information", close) {
+    Sheet("ABOUT", if (licenses) "Licenses" else "Privacy information", close) {
         if (licenses) {
             val notices = remember(context) {
                 listOf(
+                    "BinSwipe" to R.raw.binswipe_license,
                     "Roboto" to R.raw.roboto_license,
                     "Lucide and Feather icons" to R.raw.lucide_license,
                     "AndroidX, Media3, Coil, and Gradle wrapper" to R.raw.apache_2_0_license

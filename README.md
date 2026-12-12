@@ -4,6 +4,10 @@ I got tired of simple utility apps that come with a subscription and a long list
 
 BinSwipe is a free Android app for sorting photos and videos. It works offline and has no ads, accounts, subscriptions, or tracking. The app does not upload your media.
 
+## Download
+
+Get the signed APK from the [latest GitHub release](https://github.com/parranoic/binswipe/releases/latest).
+
 ## How it works
 
 - Swipe right to keep a photo or video. Swipe left to add it to the review queue. You can also use the buttons, skip an item, or undo a decision.
