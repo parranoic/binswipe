@@ -7,6 +7,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +38,12 @@ internal fun Settings(model: CleanerModel, sheet: (String) -> Unit) {
         SubHeader("MAKE IT YOURS", "Settings", { model.screen = Screen.HOME })
         LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(19.dp),
             contentPadding = PaddingValues(top = 9.dp, bottom = 22.dp)) {
+            item {
+                SettingLink("Check for updates", "Connect to GitHub", Glyph.NEXT) {
+                    model.checkUpdates()
+                    sheet("updates")
+                }
+            }
             item {
                 Eyebrow("APPEARANCE")
                 Spacer(Modifier.height(9.dp))
@@ -72,7 +82,7 @@ internal fun Settings(model: CleanerModel, sheet: (String) -> Unit) {
                 Row(Modifier.padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Brand(31)
-                    Column { Label("BinSwipe", 12, weight = 700); Label("Version 1.0.1", 10, colors.secondary) }
+                    Column { Label("BinSwipe", 12, weight = 700); Label("Version ${BuildConfig.VERSION_NAME}", 10, colors.secondary) }
                 }
                 Rule()
                 SettingLink("Privacy information", null, Glyph.NEXT) { sheet("privacy") }
@@ -128,7 +138,7 @@ private fun Options(values: List<String>, selected: String, change: (String) -> 
 }
 
 @Composable
-private fun Sheet(kicker: String, title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Sheet(kicker: String, title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(220)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .62f * progress.value))
@@ -265,7 +275,7 @@ internal fun AboutOverlay(licenses: Boolean, close: () -> Unit) {
                 Label(license, 10, colors.secondary)
             }
         } else {
-            Label("BinSwipe reads the photos and videos you allow Android to share. Your media and review history stay on this device. The app works offline.", 13)
+            Label("BinSwipe reads the photos and videos you allow Android to share. Your media and review history stay on this device. Sorting works offline. BinSwipe contacts GitHub only when you check for updates.", 13)
             Label("Marking an item adds it to the review queue. A confirmed move places it in the device or local recycle bin, depending on your Android version. Permanent deletion requires a separate confirmation in the recycle bin.", 12, colors.secondary)
         }
         Action("Done", action = close)
@@ -294,39 +304,39 @@ internal fun BinScreen(model: CleanerModel, permission: () -> Unit, confirmDelet
     val locked = model.busy || model.inFlight.isNotEmpty()
     val originals = model.recoveries
     val system = model.systemRecoveries
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { SubHeader("SAFE CLEANUP", if (local) "Local recycle bin" else "Device recycle bin", { model.screen = Screen.SETTINGS }) }
-        item {
-            Label(if (local) "Restore files to their original location or delete them permanently."
-                else "This list shows items moved here by BinSwipe that Android still makes accessible.", 12, colors.secondary)
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 5.dp)) {
+        SubHeader("SAFE CLEANUP", if (local) "Local recycle bin" else "Device recycle bin", { model.screen = Screen.SETTINGS })
+        if (if (local) originals.isNotEmpty() else system.isNotEmpty()) {
+            Action(if (local) "Empty local recycle bin" else "Delete all shown items permanently",
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                glyph = Glyph.TRASH, tint = Color(0xffff9ca6), fill = Color(0xff331c20), enabled = !locked) {
+                confirmDelete(if (local) originals.map(Recovery::deletionId) else system.map(Mark::key))
+            }
         }
-        if (!model.access.allowed) item { Action("Grant media access", action = permission) }
-        if (local) {
-            if (originals.isEmpty()) item {
-                Label("The local recycle bin is empty.", 12, colors.secondary, modifier = Modifier.padding(vertical = 12.dp))
+        LazyVerticalGrid(GridCells.Adaptive(290.dp), Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Label(if (local) "Restore files to their original location or delete them permanently."
+                    else "This list shows items moved here by BinSwipe that Android still makes accessible.", 12, colors.secondary)
             }
-            items(originals, key = { it.record.path }) { recovery ->
-                BinRow(recovery.original.name, recovery.size, bytes(context, recovery.size), locked,
-                    restore = { model.restoreLocal(recovery) }) { confirmDelete(listOf(recovery.deletionId)) }
+            if (!model.access.allowed) item(span = { GridItemSpan(maxLineSpan) }) {
+                Action("Grant media access", action = permission)
             }
-            if (originals.isNotEmpty()) item {
-                Action("Empty local recycle bin", glyph = Glyph.TRASH, tint = Color(0xffff9ca6),
-                    fill = Color(0xff331c20), enabled = !locked) {
-                    confirmDelete(originals.map(Recovery::deletionId))
+            if (local) {
+                if (originals.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    Label("The local recycle bin is empty.", 12, colors.secondary, modifier = Modifier.padding(vertical = 12.dp))
                 }
-            }
-        } else {
-            if (system.isEmpty()) item {
-                Label("There are no accessible items moved by BinSwipe.", 12, colors.secondary, modifier = Modifier.padding(vertical = 12.dp))
-            }
-            items(system, key = Mark::key) { mark ->
-                BinRow(mark.name, mark.size, bytes(context, mark.size), locked) { confirmDelete(listOf(mark.key)) }
-            }
-            if (system.isNotEmpty()) item {
-                Action("Delete all shown items permanently", glyph = Glyph.TRASH, tint = Color(0xffff9ca6),
-                    fill = Color(0xff331c20), enabled = !locked) {
-                    confirmDelete(system.map(Mark::key))
+                items(originals, key = { it.record.path }) { recovery ->
+                    BinRow(recovery.original.name, recovery.size, bytes(context, recovery.size), locked,
+                        restore = { model.restoreLocal(recovery) }) { confirmDelete(listOf(recovery.deletionId)) }
+                }
+            } else {
+                if (system.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    Label("There are no accessible items moved by BinSwipe.", 12, colors.secondary, modifier = Modifier.padding(vertical = 12.dp))
+                }
+                items(system, key = Mark::key) { mark ->
+                    BinRow(mark.name, mark.size, bytes(context, mark.size), locked) { confirmDelete(listOf(mark.key)) }
                 }
             }
         }

@@ -108,6 +108,15 @@ internal class CleanerModel(app: Application) : AndroidViewModel(app) {
         if (Build.VERSION.SDK_INT < 30) reloadBin()
     }
 
+    var updateCheck by mutableStateOf<UpdateCheck>(UpdateCheck.Unavailable)
+        private set
+
+    fun checkUpdates() {
+        if (updateCheck == UpdateCheck.Checking) return
+        updateCheck = UpdateCheck.Checking
+        viewModelScope.launch { updateCheck = checkRelease() }
+    }
+
     fun acceptNotice() {
         preferences.edit().putBoolean("media_loss_notice_accepted", true).apply()
         noticeAccepted = true
@@ -302,7 +311,8 @@ internal class CleanerModel(app: Application) : AndroidViewModel(app) {
 
     fun permanentlyDeleteLocal(ids: List<String>) {
         if (!noticeAccepted || Build.VERSION.SDK_INT >= 30 || busy || screen != Screen.BIN) return
-        val entries = recoveries.filter { it.deletionId in ids }
+        val selected = ids.toHashSet()
+        val entries = recoveries.filter { it.deletionId in selected }
         if (entries.isEmpty()) { message("Selected items are no longer available"); return }
         binJob?.cancel()
         busy = true

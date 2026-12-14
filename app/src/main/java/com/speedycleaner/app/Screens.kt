@@ -47,8 +47,13 @@ internal fun Home(model: CleanerModel, permission: () -> Unit, filter: () -> Uni
     val resumeMedia = if (model.folder == ALL) library?.all.orEmpty() else resume?.items.orEmpty()
     val resumeCount = resumeMedia.count { it.key in model.decisions }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val count = if (!model.grid) 1 else if (maxWidth >= 630.dp) 4 else 2
-        LazyVerticalGrid(GridCells.Fixed(count), Modifier.fillMaxSize(),
+        val wide = maxWidth >= 600.dp
+        val columns = when {
+            !model.grid -> GridCells.Fixed(1)
+            wide -> GridCells.Adaptive(155.dp)
+            else -> GridCells.Fixed(2)
+        }
+        LazyVerticalGrid(columns, Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(11.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -159,7 +164,7 @@ internal fun Home(model: CleanerModel, permission: () -> Unit, filter: () -> Uni
                 val tile = Modifier.fillMaxWidth().clip(shape).background(colors.surface)
                     .clickable(role = Role.Button) { model.start(album.id, resume = model.folder == album.id) }
                 if (model.grid) Column(tile) {
-                    Box(Modifier.fillMaxWidth().height(88.dp)) {
+                    Box(Modifier.fillMaxWidth().height(if (wide) 112.dp else 88.dp)) {
                         Thumbnail(thumb, Modifier.fillMaxSize())
                         if (thumb.video) Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(24.dp)
                             .background(Color(0xb5101014), CircleShape), contentAlignment = Alignment.Center) {
@@ -206,7 +211,7 @@ internal fun SubHeader(kicker: String, title: String, back: () -> Unit, end: @Co
 }
 
 @Composable
-internal fun Review(model: CleanerModel, preview: (Media) -> Unit, commit: (List<String>) -> Unit) {
+internal fun Review(model: CleanerModel, wide: Boolean, preview: (Media) -> Unit, commit: (List<String>) -> Unit) {
     val context = LocalContext.current
     val queue = model.queue
     var exclusions by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -221,7 +226,7 @@ internal fun Review(model: CleanerModel, preview: (Media) -> Unit, commit: (List
                 exclusions = if (selected.size == available) ArrayList(queue.map(Mark::key)) else arrayListOf()
             }
         }
-        LazyVerticalGrid(GridCells.Adaptive(98.dp), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp),
+        LazyVerticalGrid(GridCells.Adaptive(if (wide) 144.dp else 98.dp), Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(colors.surface)

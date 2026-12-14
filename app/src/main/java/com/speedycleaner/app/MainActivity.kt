@@ -198,19 +198,24 @@ private fun CleanerRoot(
         onDispose { immersive(false) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.bg)) {
-        val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
-        val pageWidth = if (hideBars) maxWidth else if (landscape) 880.dp else 560.dp
+    Box(Modifier.fillMaxSize().background(colors.bg)) {
         val insets = if (hideBars) WindowInsets.displayCutout else WindowInsets.safeDrawing
-        Box(Modifier.fillMaxSize().windowInsetsPadding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
-            val page = Modifier.widthIn(max = pageWidth)
-                .fillMaxSize()
-            Box(page) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
+            val wide = maxWidth >= 600.dp
+            val pageWidth = when {
+                hideBars -> maxWidth
+                screen == Screen.SETTINGS || screen == Screen.COMPLETE -> 720.dp
+                maxWidth >= 840.dp -> 1120.dp
+                maxWidth >= 600.dp -> 840.dp
+                maxWidth > maxHeight -> maxWidth
+                else -> 560.dp
+            }
+            Box(Modifier.widthIn(max = pageWidth).fillMaxSize()) {
                 when (screen) {
                     Screen.HOME -> Home(model, requestMedia, { sheet = "filter" }, { sheet = "privacy" })
-                    Screen.CLEAN -> Cleaning(model, landscape, fullscreen, { fullscreen = !fullscreen },
+                    Screen.CLEAN -> Cleaning(model, fullscreen, { fullscreen = !fullscreen },
                         { sheet = "exit" }, { sheet = "filter" }, { sheet = "info" })
-                    Screen.REVIEW -> Review(model, { preview = it.key }) { confirmation = ArrayList(it) }
+                    Screen.REVIEW -> Review(model, wide, { preview = it.key }) { confirmation = ArrayList(it) }
                     Screen.SETTINGS -> Settings(model) { sheet = it }
                     Screen.COMPLETE -> Completion(model)
                     Screen.BIN -> BinScreen(model, requestMedia) { permanent = ArrayList(it) }
@@ -245,14 +250,16 @@ private fun CleanerRoot(
                 sheet = null
                 model.screen = Screen.HOME
             }
+            "updates" -> UpdateSheet(model) { sheet = null }
             "media-loss" -> MediaLossNotice(false) { sheet = null }
             "privacy", "licenses" -> AboutOverlay(sheet == "licenses") { sheet = null }
         }
         if (!model.noticeAccepted) MediaLossNotice(true, model::acceptNotice)
         permanent?.let { ids ->
+            val selectedIds = ids.toHashSet()
             val system = Build.VERSION.SDK_INT >= 30
-            val selected = if (system) model.systemRecoveries.filter { it.key in ids }
-                else model.recoveries.filter { it.deletionId in ids }
+            val selected = if (system) model.systemRecoveries.filter { it.key in selectedIds }
+                else model.recoveries.filter { it.deletionId in selectedIds }
                     .map { Mark(it.deletionId, it.original.name, it.size, null) }
             if (selected.isNotEmpty()) {
                 val batch = if (system) selected.take(CleanerModel.TRASH_BATCH) else selected

@@ -79,7 +79,7 @@ internal fun Thumbnail(media: Media, modifier: Modifier, fit: Boolean = false, d
 
 @Composable
 internal fun Cleaning(
-    model: CleanerModel, landscape: Boolean, fullscreen: Boolean, fullscreenToggle: () -> Unit,
+    model: CleanerModel, fullscreen: Boolean, fullscreenToggle: () -> Unit,
     back: () -> Unit, filter: () -> Unit, info: () -> Unit
 ) {
     val media = model.current
@@ -156,10 +156,11 @@ internal fun Cleaning(
                 Action("Filters & sorting", glyph = Glyph.FILTER, action = filter)
                 actions(Modifier.padding(top = 8.dp))
             }
-        } else if (landscape) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MediaStage(media, model.next, Modifier.weight(1.3f).fillMaxHeight(), false, true, model, fullscreenToggle, decide)
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+        } else if (maxWidth >= 600.dp || (maxWidth >= 480.dp && maxWidth > maxHeight)) {
+            val controlsWidth = (maxWidth * .34f).coerceIn(250.dp, 350.dp)
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MediaStage(media, model.next, Modifier.weight(1f).fillMaxHeight(), false, true, model, fullscreenToggle, decide)
+                Column(Modifier.width(controlsWidth).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     header()
                     actions(Modifier.fillMaxWidth())
                 }
